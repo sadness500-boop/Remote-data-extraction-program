@@ -26,6 +26,7 @@ async function ocrPdf(f, pages = 5){
 async function extractAny(it, opt = {}){
   const cached = await DB.get('text', tkey(it));
   if (cached !== undefined && !(opt.ocr && /^\[글자가 없는 PDF/.test(cached))) return cached;
+  if (srcById(it.s)?.kind === 'remote'){ const t = (await remoteTextOf(it)).replace(/\u0000/g, '').slice(0, MAX_TEXT); if ($('#optCacheText').checked){ await DB.put('text', t, tkey(it)); addContent(it, t); } return t; }
   const f = await getFileFor(it); if (f.size > MAX_EXTRACT) throw new Error('100MB를 넘는 파일은 본문 추출을 생략합니다');
   let t;
   if (IMG_OCR.has(it.e)){ if (!opt.ocr) throw new Error('사진은 「글자 인식」을 켜야 읽습니다'); t = '[사진 · 글자 인식]\n' + await ocrImage(f); }

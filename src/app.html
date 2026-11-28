@@ -226,6 +226,12 @@ html[data-theme="dark"] mark{background:#6b5a10}
 .addc b{display:block;font-size:15px;margin-bottom:4px}
 .addc small{color:var(--mute);font-size:12px}
 .addc .ic{font-size:24px}
+.remgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.remstat{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--soft)}
+.remstat.on,.remstat.host{border-color:color-mix(in srgb,var(--gr) 45%,var(--line));background:var(--grl)}
+.remstat b{font-size:14.5px}
+.remc{max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.remc label{display:flex;gap:6px;align-items:center;padding:3px 0}
 
 /* ---------- 미리보기 · 모달 ---------- */
 .drawer{position:fixed;top:0;right:0;width:min(560px,96vw);height:100vh;background:var(--panel);box-shadow:-10px 0 40px rgba(0,0,0,.2);transform:translateX(105%);transition:.22s;z-index:90;display:flex;flex-direction:column;border-left:1px solid var(--line)}
@@ -448,6 +454,8 @@ html[data-theme="dark"] .addbox-t{color:#9DB0FF}
       <button class="addc" id="btnAddOnce"><div class="ic">📂</div><b>1회 불러오기</b><small>PC방·공용 PC · 모든 브라우저 — 창을 닫으면 접근 종료</small></button>
       <button class="addc" id="btnCatImport"><div class="ic">🗂</div><b>카탈로그 가져오기</b><small>메인 PC에서 내보낸 목록으로 「어디에 무엇이 있는지」 검색</small></button>
     </div>
+    <div class="card" style="--c:var(--nv2)"><h2>🌐 원격으로 타인 PC 연결<span class="r">상대 동의(허용) 필수 · 파일은 PC↔PC 직접 전송</span></h2>
+      <div class="body"><div id="remoteBox"></div></div></div>
     <input type="file" id="onceInput" webkitdirectory multiple hidden>
     <input type="file" id="catInput" accept=".json" hidden>
     <input type="file" id="reqAttach" hidden accept=".docx,.pdf,.pptx,.hwp,.hwpx,.xlsx,.xlsm,.txt,.jpg,.jpeg,.png,.bmp,.webp,.gif,.doc,.ppt">
@@ -743,6 +751,7 @@ async function checkStatus(src){
   try { const q=await src.handle.queryPermission({mode:'read'}); if (q!=='granted'){ src.status='perm'; return; } for await (const _ of src.handle.keys()) break; src.status='ok'; } catch(e){ src.status='off'; }
 }
 async function ensurePerm(src){
+  if (src.kind==='remote'){ if (S.remote.role==='client'&&S.remote.dc&&S.remote.dc.readyState==='open') return; throw new Error('원격 연결이 끊겼습니다. 다시 연결하세요.'); }
   if (src.kind==='session'){ if (src.status!=='ok') throw new Error('1회 불러오기 자료는 창을 닫아 접근이 끝났습니다. 다시 불러오세요.'); return; }
   if (!src.handle) throw new Error('카탈로그 자료원은 목록만 있고 파일 원본은 없습니다.');
   let q=await src.handle.queryPermission({mode:'read'}); if (q!=='granted') q=await src.handle.requestPermission({mode:'read'});
@@ -797,18 +806,19 @@ async function removeSource(src){
   S.sources=S.sources.filter(s=>s!==src); setFiles(src.id,[]); await loadContent(); refreshAll(); toast('삭제했습니다');
 }
 async function renameSource(src){ const ok=await dialog('자료원 이름', `<input id="rnI" value="${esc(src.name)}">`, [['취소',false],['저장',true,'pri']]); if (!ok) return; const n=$('#rnI').value.trim(); if (!n) return; src.name=n; await saveSource(src); refreshAll(); }
-const KIND={pc:'PC 폴더',ext:'외장하드',session:'1회',catalog:'카탈로그'}, STL={ok:['ok','연결됨'],perm:['perm','재연결 필요'],off:['off','분리됨 · 목록만'],cat:['off','목록만']};
+const KIND={pc:'PC 폴더',ext:'외장하드',session:'1회',catalog:'카탈로그',remote:'원격 PC'}, STL={ok:['ok','연결됨'],perm:['perm','재연결 필요'],off:['off','분리됨 · 목록만'],cat:['off','목록만']};
 function renderSources(){
   const box=$('#srcList'); $('#srcCnt').textContent=`${S.sources.length}개`;
   if (!S.sources.length){ box.innerHTML='<div class="empty">연결된 자료원이 없습니다. 위에서 이 PC 폴더나 외장하드를 연결하세요.</div>'; return; }
   box.innerHTML='';
   for (const s of S.sources){ const [cls,lab]=STL[s.status||'perm']; const d=document.createElement('div'); d.className='src';
-    d.innerHTML=`<div class="nm">${s.kind==='ext'?'💽':s.kind==='catalog'?'🗂':s.kind==='session'?'📂':'🖥'} ${esc(s.name)}</div>
+    d.innerHTML=`<div class="nm">${s.kind==='remote'?'🌐':s.kind==='ext'?'💽':s.kind==='catalog'?'🗂':s.kind==='session'?'📂':'🖥'} ${esc(s.name)}</div>
       <div class="meta"><span class="pill kind">${KIND[s.kind]}</span> <span class="pill ${cls}">${lab}</span><br>파일 ${Number(s.count||0).toLocaleString()}개 · ${fmtSize(s.size||0)}${s.partial?' · <b style="color:var(--old)">일부만 색인</b>':''}<br>${s.kind==='catalog'?'가져옴':'색인'}: ${fmtDate(s.lastScan)}</div><div class="row"></div>`;
     d.querySelector('.nm').onclick=()=>{ $('#fSrc').value=s.id; switchTab('find'); applyFilter(); };
     const acts=d.querySelector('.row'); const btn=(t,f,c)=>{ const b=document.createElement('button'); b.className='btn sm '+(c||''); b.textContent=t; b.onclick=f; acts.appendChild(b); };
     if (s.handle){ if (s.status!=='ok') btn('재연결',()=>reconnect(s),'pri'); btn('다시 색인',()=>scan(s)); }
     if (s.kind==='session'&&s.status!=='ok') btn('다시 불러오기',()=>$('#onceInput').click());
+    if (s.kind==='remote'){ btn(s.status==='ok'?'연결 종료':'닫기',()=>s.status==='ok'?remoteStop():removeSource(s),'warn'); btn('이름',()=>renameSource(s)); box.appendChild(d); continue; }
     btn('이름',()=>renameSource(s)); btn('삭제',()=>removeSource(s),'warn'); box.appendChild(d); }
 }
 function renderSrcSelect(){ const sel=$('#fSrc'), v=sel.value; sel.innerHTML='<option value="">전체</option>'+S.sources.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join(''); sel.value=S.sources.some(s=>s.id===v)?v:''; }
@@ -816,6 +826,7 @@ function renderSrcSelect(){ const sel=$('#fSrc'), v=sel.value; sel.innerHTML='<o
 /* ---------------- 파일 접근 · 본문 추출 ---------------- */
 async function getFileFor(it){
   const src=srcById(it.s); if (!src) throw new Error('자료원이 없습니다');
+  if (src.kind==='remote'){ if (S.remote.role!=='client'||!S.remote.dc||S.remote.dc.readyState!=='open') throw new Error('원격 연결이 끊겼습니다. 다시 연결하세요.'); return remoteGetFile(it); }
   if (src.kind==='session'){ const f=sessionFiles.get(keyOf(it)); if (!f) throw new Error('1회 불러오기 자료는 불러온 창에서만 열 수 있습니다'); return f; }
   await ensurePerm(src); const parts=it.p.split('/'); let d=src.handle;
   for (let i=0;i<parts.length-1;i++) d=await d.getDirectoryHandle(parts[i]);
@@ -841,6 +852,7 @@ async function extractFromFile(f,e){
 const tkey = it => `${it.s}|${it.p}|${it.m}|${it.z}`;
 async function extractText(it){
   const c=await DB.get('text',tkey(it)); if (c!==undefined) return c;
+  if (srcById(it.s)?.kind==='remote'){ const t=(await remoteTextOf(it)).replace(/\u0000/g,'').slice(0,MAX_TEXT); if ($('#optCacheText').checked){ await DB.put('text',t,tkey(it)); addContent(it,t); } return t; }
   const f=await getFileFor(it); if (f.size>MAX_EXTRACT) throw new Error('100MB를 넘는 파일은 본문 추출을 생략합니다');
   const t=(await extractFromFile(f,it.e)).replace(/\u0000/g,'').slice(0,MAX_TEXT);
   if ($('#optCacheText').checked){ await DB.put('text',t,tkey(it)); addContent(it,t); }
@@ -1341,7 +1353,7 @@ function updateHero(){
   const t=curTpl(); if (t){ const st=pkgState(t); const sm=summary(t); const n=sm.cnt.old+sm.cnt.miss; $('#hsWarnL').textContent=`${t.client} 제출자료 부족`;
     $('#hsWarn').textContent=st.found?`${n}건`:'-'; $('#hsWarn2').textContent=st.found?(n?`기준 ${st.year}년 · 확인 필요 ${sm.cnt.chk}`:'모두 충족'):'자동 찾기 전'; $('#tabWarn').textContent=n; $('#tabWarn').classList.toggle('hidden',!st.found||!n); }
 }
-function refreshAll(){ renderSources(); renderSrcSelect(); applyFilter(); updateHero(); if ($('#p-pkg').classList.contains('on')) renderPkg(); if ($('#p-all').classList.contains('on')) renderAllTab(); }
+function refreshAll(){ renderSources(); renderSrcSelect(); applyFilter(); updateHero(); renderRemoteCard(); if ($('#p-pkg').classList.contains('on')) renderPkg(); if ($('#p-all').classList.contains('on')) renderAllTab(); }
 $('#btnAddPC').onclick=()=>pickFolder('pc'); $('#btnAddExt').onclick=()=>pickFolder('ext'); $('#btnAddOnce').onclick=()=>$('#onceInput').click();
 $('#onceInput').onchange=e=>{ addOnce(e.target.files); e.target.value=''; };
 window.addEventListener('dragenter',e=>{ if ([...e.dataTransfer.types].includes('Files')){ dragN++; $('#dropzone').classList.add('on'); } });
@@ -1375,10 +1387,18 @@ $('#guideBody').innerHTML=`
 <li>검색: 띄어쓰기 AND · 초성(<code>ㅇㅎㅅㅍㄱ</code>) · 제외(<code>-백업</code>) · 자료 연도 필터.</li>
 <li>추출: ZIP · 폴더/외장하드로 복사(같은 이름은 「(1)」) · 목록 엑셀/CSV · 본문 TXT · 연동용 JSON.</li>
 <li>카탈로그: 메인 PC 목록(+본문)을 내보내 USB·클라우드에 두면, 메인 PC가 꺼져 있어도 외부에서 「어디에 무엇이 있는지」와 연도 판정을 볼 수 있습니다(원본 파일은 미포함 · 사외 유출 주의).</li></ul>
-<h3>7. 로그인 · 보안 수칙</h3><ul><li>통합관리 시스템과 같은 아이디로 로그인하며, 관리 콘솔 「🔐 프로그램별 권한」에서 허용된 사람만 씁니다. 파일과 본문은 서버로 올라가지 않습니다.</li></ul><ul><li>PC방·공용 PC 사용 후 자료원 「삭제」 → 브라우저 종료. 타인 PC·매체 자료는 소유자 동의 범위에서만 사용합니다.</li></ul>
+<h3>7. 원격으로 타인 PC 연결 (동의 기반)</h3><ul>
+<li>「자료원 연결」 탭 아래 <b>🌐 원격으로 타인 PC 연결</b>에서 씁니다. <b>상대방이 자기 PC에서 이 프로그램을 열고 직접 허용</b>해야만 연결됩니다 — 몰래 접속하는 기능이 아닙니다(동의 없는 접속은 정보통신망법 제48조 위반).</li>
+<li><b>📡 내 PC를 원격 제공</b> — 공유할 폴더(이미 연결한 자료원)를 고르고 허용하면 <b>연결 코드</b>가 만들어집니다. 상대에게 코드를 알려 주고 창을 열어 둡니다. 상대가 연결을 요청하면 「허용」을 눌러야 열립니다.</li>
+<li><b>🌐 타인 PC에 원격 연결</b> — 상대가 알려 준 코드를 넣고 연결하면, 상대 PC의 공유 폴더가 「원격 · ○○ PC」 자료원으로 나타납니다. 파일 검색·본문 검색·전체 분석·고객사 제출자료 정리·ZIP 추출을 그대로 쓸 수 있고, 파일은 필요할 때 상대 PC에서 받아 옵니다.</li>
+<li>파일은 <b>두 PC 사이에서 직접(P2P) 오가며 서버에 저장되지 않습니다.</b> 처음 연결(코드 교환)만 로그인 서버를 신호 통로로 씁니다.</li>
+<li>서로 <b>다른 회사망·방화벽</b> 환경에서는 직접 연결이 안 될 수 있습니다. 그때는 상대가 「카탈로그 내보내기(목록+본문)」를 만들어 보내 주면 「카탈로그 가져오기」로 검색할 수 있습니다(파일 원본 제외).</li>
+<li>연결은 양쪽 모두 「연결 종료」로 끊을 수 있고, 제공자가 창을 닫으면 끊어집니다.</li></ul>
+<h3>8. 로그인 · 보안 수칙</h3><ul><li>통합관리 시스템과 같은 아이디로 로그인하며, 관리 콘솔 「🔐 프로그램별 권한」에서 허용된 사람만 씁니다. 파일과 본문은 서버로 올라가지 않습니다.</li></ul><ul><li>PC방·공용 PC 사용 후 자료원 「삭제」 → 브라우저 종료. 타인 PC·매체 자료는 소유자 동의 범위에서만 사용합니다.</li></ul>
 <p style="margin-top:22px" class="hint">S-Tec Remote Data Extraction Program v${VERSION} · 에스텍베스트 동부지사 · Designed &amp; Developed by <span class="sig">Rat Rae Choi</span></p>`;
 
 %%ANALYSIS%%
+%%REMOTE%%
 window.openManual = () => switchTab('guide');
 /* ---------------- 시작 ---------------- */
 (async function init(){
@@ -1391,7 +1411,7 @@ window.openManual = () => switchTab('guide');
   if (DB.db){ for (const s of (await DB.all('sources'))||[]){ S.sources.push(s); const idx=await DB.get('index',s.id); setFiles(s.id,idx?idx.files:[]); }
     await Promise.all(S.sources.map(checkStatus)); await loadContent(); await loadPkgs(); }
   await loadTemplates();
-  renderSources(); renderSrcSelect(); applyFilter(); renderPkg(); updateHero();
+  renderSources(); renderSrcSelect(); applyFilter(); renderPkg(); updateHero(); renderRemoteCard();
   if (!S.sources.length) switchTab('src');
   if ((location.protocol==='https:'||location.hostname==='localhost') && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();

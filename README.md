@@ -2,7 +2,7 @@
 
 <img src="icons/icon-192.png" width="96" alt="S-Tec 원격 데이터 추출 앱 아이콘">
 
-**이 PC · 외장하드 폴더 속 업무 자료를 찾아 고객사 요청 순번대로 정리하고, 요청 연도 자료가 부족하면 알려 주는 프로그램** · v2.1.1 · 통합관리 시스템 메인 화면 「성과 관리 시스템」 다음 카드 (`rdx`)
+**이 PC · 외장하드 폴더 속 업무 자료를 찾아 고객사 요청 순번대로 정리하고, 요청 연도 자료가 부족하면 알려 주는 프로그램** · v2.2.0 · 통합관리 시스템 메인 화면 「성과 관리 시스템」 다음 카드 (`rdx`)
 
 > 폴더를 하나하나 열지 않아도 됩니다. 자료원을 연결하면 파일을 색인하고, 고객사 요청 양식의 항목별로 자료를 찾아 **순번 폴더 + 표지·목차(Word) + 점검표(엑셀)** 로 묶습니다.
 > 「2026년 자료」를 요청했는데 2024·2025년 자료만 있으면 **「2026년 자료 없음 — 2025년 자료까지만 있음」** 으로 알립니다.
@@ -13,7 +13,7 @@
 |---|---|
 | 💻 PC 프로그램 (윈도우 설치 파일) | https://github.com/sadness500-boop/Remote-data-extraction-program/releases/download/pc-latest/S-Tec-Remote-Data-Extraction-PC-Setup.exe (회사 보안이 .exe를 막으면 같은 곳의 `.zip`) |
 | 🌐 웹 버전 | https://sadness500-boop.github.io/Remote-data-extraction-program/ |
-| 📄 파일 하나로 여는 배포본 | `releases/S-Tec-Remote-Data-Extraction-Program_v2.1.1.html` |
+| 📄 파일 하나로 여는 배포본 | `releases/S-Tec-Remote-Data-Extraction-Program_v2.2.0.html` |
 | 📱 안드로이드 앱 (최신) | https://github.com/sadness500-boop/Remote-data-extraction-program/releases/download/app-latest/rdx-latest.apk |
 
 - **PC 프로그램·APK는 GitHub Actions가 만듭니다.** `version.json`을 올리면 「Windows PC」(약 5분) · 「Android APK」(약 5분)가 릴리스에 올립니다.
@@ -38,6 +38,7 @@
 | 🧠 전체 분석·통합 검색 | 연결된 **모든 문서의 본문** 분석(이어서 분석 · 사진·스캔 PDF 글자 인식 선택) · 문장으로 찾는 통합 검색(파일명·폴더·본문 · 비슷한 말 · 연도 우선) · 많이 나온 폴더 · 주제별 자동 분류(안전보건·근태·인사·계약·교육·공문·재무·보고서·사고·사진) · 결과 엑셀 |
 | 🔎 파일 검색·추출 | 초성 · AND · 제외 검색 · 자료 연도 필터 · ZIP · 폴더/외장하드 복사 · 목록 엑셀·CSV · 본문 TXT · 연동 JSON |
 | 📄 본문 검색 | HWP · HWPX · DOCX · XLSX · XLS · PPTX · PDF · TXT 본문 단어 검색 |
+| 🌐 원격 타인 PC 연결 | **상대 동의 기반 P2P** — 상대가 자기 PC에서 「내 PC 원격 제공」으로 폴더를 공유하고 허용하면, 연결 코드로 접속해 상대 PC 자료를 검색·본문분석·추출. 파일은 두 PC 사이 직접 전송(서버 미경유). 다른 회사망·방화벽이면 카탈로그 방식으로 대체 |
 | 📁 자료원 연결 | 이 PC 폴더(상시) · 외장하드·USB(분리 후에도 목록·본문 유지) · 1회 불러오기(PC방) · 카탈로그 내보내기/가져오기 |
 | 📊 현황·중복 | 분류별 · 자료 연도별 · 큰 파일 · 중복 의심 |
 
@@ -57,6 +58,7 @@ index.html            프로그램 전체 (이미지·양식 내장)
 releases/             파일 하나로 여는 배포본
 src/app.html          화면·기능 원본   src/templates.js  고객사 요청 양식(항목·검색어·연도 기준)
 src/analysis.js       전체 분석 · 통합 검색 · 요청 파일 읽기(글자 인식)
+src/remote.js         원격으로 타인 PC 연결(동의 기반 P2P·WebRTC, 신호 통로 Supabase)
 vendor/               통합 로그인(auth.js · supabase.js) · 프로그램별 권한(app-access.js) · 공통 상단 바(stec-bar)
 server/               Supabase SQL (프로그램 등록)
 auth-config.json      통합 로그인 서버 주소(공개 키)
