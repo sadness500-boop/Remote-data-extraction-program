@@ -1,3 +1,7 @@
-node_modules/
 *.log
+android/
 build-test.html
+desktop/dist/
+desktop/node_modules/
+node_modules/
+www/

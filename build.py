@@ -4,7 +4,7 @@
 # Designed & Developed by Rat Rae Choi
 import base64, io, json, os, sys, datetime
 from PIL import Image
-VER = '2.1.0'
+VER = '2.1.1'
 D = os.path.dirname(os.path.abspath(__file__))
 def rd(p): return open(p, encoding='utf-8').read()
 def scr(s): return s.replace('</script', '<\\/script')
@@ -34,5 +34,5 @@ if noauth:
 os.makedirs(f'{D}/releases', exist_ok=True)
 open(f'{D}/index.html','w',encoding='utf-8').write(h)
 open(f'{D}/releases/S-Tec-Remote-Data-Extraction-Program_v{VER}.html','w',encoding='utf-8').write(h)
-json.dump({'version':VER,'date':datetime.date.today().isoformat(),'note':'요청 공문 파일(Word·PDF·PPT·한글·엑셀·사진 글자 인식)로 양식 만들기 · 요청 원문 보기 · 전체 파일 본문 분석 · 통합 검색(비슷한 말·연도) · 주제별 자동 분류 · 통합 로그인(프로그램 코드 rdx)','html':f'releases/S-Tec-Remote-Data-Extraction-Program_v{VER}.html'}, open(f'{D}/version.json','w',encoding='utf-8'), ensure_ascii=False, indent=2)
+json.dump({'version':VER,'date':datetime.date.today().isoformat(),'note':'PC 프로그램(윈도우 설치 파일) · 안드로이드 앱(APK) 추가 — 앱에서는 휴대폰 문서 폴더에 저장 · 요청 공문 파일(Word·PDF·PPT·한글·엑셀·사진 글자 인식)로 양식 만들기 · 요청 원문 보기 · 전체 파일 본문 분석 · 통합 검색(비슷한 말·연도) · 주제별 자동 분류 · 통합 로그인(프로그램 코드 rdx)','html':f'releases/S-Tec-Remote-Data-Extraction-Program_v{VER}.html'}, open(f'{D}/version.json','w',encoding='utf-8'), ensure_ascii=False, indent=2)
 print('built', len(h)//1024, 'KB')

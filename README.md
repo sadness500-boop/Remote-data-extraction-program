@@ -2,10 +2,23 @@
 
 <img src="icons/icon-192.png" width="96" alt="S-Tec 원격 데이터 추출 앱 아이콘">
 
-**이 PC · 외장하드 폴더 속 업무 자료를 찾아 고객사 요청 순번대로 정리하고, 요청 연도 자료가 부족하면 알려 주는 프로그램** · v2.1.0 · 통합관리 시스템 메인 화면 「성과 관리 시스템」 다음 카드 (`rdx`)
+**이 PC · 외장하드 폴더 속 업무 자료를 찾아 고객사 요청 순번대로 정리하고, 요청 연도 자료가 부족하면 알려 주는 프로그램** · v2.1.1 · 통합관리 시스템 메인 화면 「성과 관리 시스템」 다음 카드 (`rdx`)
 
 > 폴더를 하나하나 열지 않아도 됩니다. 자료원을 연결하면 파일을 색인하고, 고객사 요청 양식의 항목별로 자료를 찾아 **순번 폴더 + 표지·목차(Word) + 점검표(엑셀)** 로 묶습니다.
 > 「2026년 자료」를 요청했는데 2024·2025년 자료만 있으면 **「2026년 자료 없음 — 2025년 자료까지만 있음」** 으로 알립니다.
+
+## 내려받기
+
+| 구분 | 주소 |
+|---|---|
+| 💻 PC 프로그램 (윈도우 설치 파일) | https://github.com/sadness500-boop/Remote-data-extraction-program/releases/download/pc-latest/S-Tec-Remote-Data-Extraction-PC-Setup.exe (회사 보안이 .exe를 막으면 같은 곳의 `.zip`) |
+| 🌐 웹 버전 | https://sadness500-boop.github.io/Remote-data-extraction-program/ |
+| 📄 파일 하나로 여는 배포본 | `releases/S-Tec-Remote-Data-Extraction-Program_v2.1.1.html` |
+| 📱 안드로이드 앱 (최신) | https://github.com/sadness500-boop/Remote-data-extraction-program/releases/download/app-latest/rdx-latest.apk |
+
+- **PC 프로그램·APK는 GitHub Actions가 만듭니다.** `version.json`을 올리면 「Windows PC」(약 5분) · 「Android APK」(약 5분)가 릴리스에 올립니다.
+- PC 프로그램: 「Windows의 PC 보호」 창이 나오면 「추가 정보 → 실행」(사내 프로그램이라 서명 인증서가 없어 나오는 안내). 바탕화면 「에스텍 데이터 추출」 아이콘 · 화면은 늘 최신 웹을 불러옴 · 폴더·외장하드 연결 허용.
+- 안드로이드 앱: 휴대폰은 PC 폴더·외장하드 연결을 지원하지 않으므로 **요청 공문 사진·파일 읽기(글자 인식) · 파일 여러 개 1회 불러오기 · 통합 검색 · 결과 저장(휴대폰 「문서 › S-Tec 데이터 추출」)** 용도로 씁니다.
 
 ## 실행 · 설치
 
@@ -36,7 +49,6 @@
 - **처음 한 번:** Supabase → SQL Editor → [`server/supabase_rdx.sql`](server/supabase_rdx.sql) 실행 (다시 실행해도 안전)
   - 프로그램 등록부에 `rdx`를 **sort 105** — 「성과 관리 시스템」(100)과 「통합 출입관리 시스템」(110) 사이 — 로 등록 → 메인 카드 · 권한 칸
 - 파일·본문 자료는 **서버에 올리지 않습니다**(각 PC 브라우저 IndexedDB). 계정 동기화 대상도 없습니다.
-- 안드로이드 앱(APK)은 만들지 않습니다 — 휴대폰 브라우저는 PC 폴더·외장하드 연결(File System Access)을 지원하지 않습니다. PC의 Chrome·Edge에서 「앱 설치」로 씁니다.
 
 ## 파일 구성
 
@@ -50,6 +62,8 @@ server/               Supabase SQL (프로그램 등록)
 auth-config.json      통합 로그인 서버 주소(공개 키)
 icons/ · assets/      앱 아이콘(설치용 192·512·maskable·ico) · 디오라마
 manifest.webmanifest · sw.js   설치형(PWA) 앱 설정 · 오프라인 캐시
+desktop/              윈도우 PC 프로그램(Electron) · .github/workflows/windows-pc.yml
+package.json · capacitor.config.json · android-keystore/   안드로이드 앱(Capacitor) · .github/workflows/android-apk.yml
 ```
 빌드: `python3 build.py` (Pillow 필요) · 개발 시험용 로그인 없는 사본: `python3 build.py --noauth` → `build-test.html`(배포 금지, .gitignore)
 

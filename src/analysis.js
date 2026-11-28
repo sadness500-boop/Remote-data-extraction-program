@@ -178,7 +178,7 @@ $('#gExport').onclick = () => {
   const rows = S.gList.map((r, i) => { const d = docYear(r.it); return [i + 1, srcById(r.it.s)?.name || '', r.it.p.replace(/\//g, '\\'), r.it.n, d.y || '', d.src, r.where.join('·'), r.cnt, fmtSize(r.it.z), fmtDate(r.it.m)]; });
   const ws = XLSX.utils.aoa_to_sheet([[`통합 검색 결과 — 「${$('#gq').value}」`], [`${fmtDate(Date.now())} · ${rows.length}개 · ${SIGN}`], [], ['순위', '자료원', '경로', '파일명', '자료 연도', '연도 근거', '일치 위치', '본문 일치 횟수', '크기', '수정일'], ...rows]);
   ws['!cols'] = [{ wch: 6 }, { wch: 18 }, { wch: 70 }, { wch: 40 }, { wch: 9 }, { wch: 9 }, { wch: 14 }, { wch: 10 }, { wch: 10 }, { wch: 17 }];
-  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '통합검색'); XLSX.writeFile(wb, `S-Tec_통합검색_${stamp()}.xlsx`);
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '통합검색'); saveWb(wb, `S-Tec_통합검색_${stamp()}.xlsx`);
 };
 $('#gSelAll').onclick = () => { if (!S.gList) return; S.gList.forEach(r => S.selected.add(keyOf(r.it))); renderTable(); toast(`${S.gList.length.toLocaleString()}개를 선택 목록에 추가했습니다 — 「파일 검색·추출」 탭에서 ZIP·복사`, 4000); };
 

@@ -695,7 +695,13 @@ function progOpen(title){ S.job={stop:false}; $('#pTitle').textContent=title; $(
 function prog(done,total,text){ $('#pBar').style.width = total ? Math.min(100,done/total*100).toFixed(1)+'%' : ((done%100)+'%'); if (text!=null) $('#pText').textContent=text; }
 function progClose(){ $('#prog').classList.remove('on'); S.job=null; }
 $('#pStop').onclick=()=>{ if (S.job) S.job.stop=true; $('#pText').textContent='중지하는 중…'; };
-function download(blob,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); }
+/* 안드로이드 앱(Capacitor)에서는 내려받기 대신 휴대폰 「문서」 폴더에 저장하고 공유 창을 엽니다 */
+const IS_APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+async function capSave(blob,name){ try { const P=window.Capacitor.Plugins; const b64=await new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).split(',')[1]); r.onerror=rej; r.readAsDataURL(blob); });
+  const w=await P.Filesystem.writeFile({path:'S-Tec 데이터 추출/'+name, data:b64, directory:'DOCUMENTS', recursive:true}); toast(`휴대폰 「문서 › S-Tec 데이터 추출」에 저장: ${name}`,4000);
+  try { await P.Share.share({title:name, url:w.uri, dialogTitle:'파일 보내기·열기'}); } catch(e){} } catch(e){ toast('저장하지 못했습니다: '+(e.message||e),4000,true); } }
+function saveWb(wb,name){ download(new Blob([XLSX.write(wb,{type:'array',bookType:'xlsx'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), name); }
+function download(blob,name){ if (IS_APP) return capSave(blob,name); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); }
 function dialog(title, html, buttons, onOpen){ return new Promise(res=>{ $('#dlgT').innerHTML=title; $('#dlgB').innerHTML=html; const f=$('#dlgF'); f.innerHTML='';
   for (const [label,val,cls] of buttons){ const b=document.createElement('button'); b.className='btn '+(cls||''); b.textContent=label; b.onclick=()=>{ $('#dlg').classList.remove('on'); res(val); }; f.appendChild(b); }
   $('#dlg').classList.add('on'); if (onOpen) setTimeout(onOpen,0); }); }
@@ -773,10 +779,10 @@ async function scan(src){
   toast(`${stopped?'(중지됨) ':''}「${src.name}」 파일 ${files.length.toLocaleString()}개 색인${denied?` · 접근 불가 폴더 ${denied}개`:''}`,4000);
 }
 async function addOnce(fileList){
-  const arr=[...fileList]; if (!arr.length) return; const root=(arr[0].webkitRelativePath||'').split('/')[0]||'불러온 폴더';
+  const arr=[...fileList]; if (!arr.length) return; const root=(arr[0].webkitRelativePath||'').split('/')[0]||`불러온 파일 ${arr.length}개`;
   const skipHidden=$('#optSkipHidden').checked, skipSys=$('#optSkipSys').checked;
   const src={id:uid(), name:`1회 · ${root}`, kind:'session', added:Date.now(), lastScan:Date.now(), count:0, size:0}; const files=[];
-  for (const f of arr){ const parts=(f.webkitRelativePath||f.name).split('/'); parts.shift();
+  for (const f of arr){ const parts=(f.webkitRelativePath||f.name).split('/'); if (f.webkitRelativePath) parts.shift();
     if (skipHidden && parts.some(x=>x.startsWith('.')||x.startsWith('~$'))) continue;
     if (skipSys && parts.slice(0,-1).some(x=>SKIP_DIRS.has(x.toLowerCase()))) continue;
     const p=parts.join('/'); files.push([p,f.size,f.lastModified]); sessionFiles.set(src.id+'|'+p,f); }
@@ -1079,7 +1085,7 @@ function checklistBook(t){
   XLSX.utils.book_append_sheet(wb,ws2,'보완 필요');
   return wb;
 }
-function exportChecklist(t){ if (!window.XLSX) return toast('엑셀 모듈을 불러오지 못했습니다(인터넷 연결 확인)',3500,true); XLSX.writeFile(checklistBook(t), `00_제출자료_점검표_${safeName(t.client)}_${stamp()}.xlsx`); toast('점검표 엑셀을 저장했습니다'); }
+function exportChecklist(t){ if (!window.XLSX) return toast('엑셀 모듈을 불러오지 못했습니다(인터넷 연결 확인)',3500,true); saveWb(checklistBook(t), `00_제출자료_점검표_${safeName(t.client)}_${stamp()}.xlsx`); toast('점검표 엑셀을 저장했습니다'); }
 function lackText(t){ const st=pkgState(t), sm=summary(t), m=getMgr();
   return `[보완 필요 자료] ${t.client} — ${t.title}\n기준연도 ${st.year}년 · 제출기한 ${t.due||'-'} · 작성 ${fmtDate(Date.now())} ${m.name||''}\n\n`+(sm.bad.length?sm.bad.map((b,i)=>`${i+1}. ${b.text}`).join('\n'):'부족 자료 없음')+`\n\n${SIGN}\n`; }
 function exportLack(t){ download(new Blob(['\uFEFF'+lackText(t)],{type:'text/plain;charset=utf-8'}), `보완필요자료_${safeName(t.client)}_${stamp()}.txt`); }
@@ -1238,7 +1244,7 @@ async function openPreview(it){
   } catch(e){ if (S.preview===it) body.innerHTML=`<div class="empty" style="color:var(--danger)">${esc(e.message||e)}</div>`; }
 }
 $('#dvClose').onclick=()=>$('#drawer').classList.remove('on');
-$('#dvOpen').onclick=async()=>{ try { const f=await getFileFor(S.preview); window.open(URL.createObjectURL(f),'_blank'); } catch(e){ toast(e.message,3500,true); } };
+$('#dvOpen').onclick=async()=>{ try { const f=await getFileFor(S.preview); if (IS_APP) return download(f,S.preview.n); window.open(URL.createObjectURL(f),'_blank'); } catch(e){ toast(e.message,3500,true); } };
 $('#dvDown').onclick=async()=>{ try { download(await getFileFor(S.preview),S.preview.n); } catch(e){ toast(e.message,3500,true); } };
 $('#dvCopyPath').onclick=()=>{ const s=srcById(S.preview.s); navigator.clipboard.writeText(`[${s?s.name:''}] ${S.preview.p.replace(/\//g,'\\')}`).then(()=>toast('경로를 복사했습니다')); };
 $('#dvCopyText').onclick=()=>{ if (!S.previewText) return toast('복사할 본문이 없습니다'); navigator.clipboard.writeText(S.previewText).then(()=>toast('본문을 복사했습니다')); };
@@ -1269,7 +1275,7 @@ const LIST_HEAD=['자료원','경로','파일명','확장자','분류','자료 �
 const listRows=items=>items.map(it=>{ const d=docYear(it); return [srcById(it.s)?.name||'', it.p.replace(/\//g,'\\'), it.n, it.e, catOf(it.e), d.y||'', d.src, it.z, fmtSize(it.z), fmtDate(it.m)]; });
 $('#actXlsx').onclick=()=>{ const items=selItems().length?selItems():S.filtered; if (!items.length) return toast('저장할 목록이 없습니다'); if (!window.XLSX) return toast('엑셀 모듈을 불러오지 못했습니다',3500,true);
   const aoa=[['S-Tec 자료 목록'],[`작성 ${fmtDate(Date.now())} · ${items.length}개 · ${SIGN}`],[],LIST_HEAD,...listRows(items)]; const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=[{wch:20},{wch:70},{wch:40},{wch:7},{wch:8},{wch:9},{wch:9},{wch:12},{wch:10},{wch:17}]; ws['!autofilter']={ref:`A4:J${aoa.length}`};
-  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'자료목록'); XLSX.writeFile(wb,`S-Tec_자료목록_${stamp()}.xlsx`); toast(`${items.length}개 목록을 엑셀로 저장했습니다`); };
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'자료목록'); saveWb(wb,`S-Tec_자료목록_${stamp()}.xlsx`); toast(`${items.length}개 목록을 엑셀로 저장했습니다`); };
 $('#actCsv').onclick=()=>{ const items=selItems().length?selItems():S.filtered; if (!items.length) return toast('저장할 목록이 없습니다'); const q=v=>`"${String(v).replace(/"/g,'""')}"`;
   download(new Blob(['\uFEFF'+[LIST_HEAD,...listRows(items)].map(r=>r.map(q).join(',')).join('\r\n')+`\r\n${q(SIGN)}`],{type:'text/csv'}),`S-Tec_자료목록_${stamp()}.csv`); };
 async function extractMany(items,title){ const ok=items.filter(it=>EXTRACT_EXT.has(it.e)); const res=[]; const job=progOpen(title);
@@ -1378,6 +1384,7 @@ window.openManual = () => switchTab('guide');
 (async function init(){
   console.log('%c'+SIGN,'color:#0B1F8A;font-weight:bold');
   $('#ver').textContent='v'+VERSION; $('#verF').textContent='v'+VERSION; renderMgr();
+  if (/Android|iPhone|iPad/i.test(navigator.userAgent)){ $('#onceInput').removeAttribute('webkitdirectory'); $('#btnAddOnce').querySelector('small').textContent='휴대폰: 파일 여러 개를 골라 불러오기 · 요청 공문 사진 촬영은 「고객사 제출자료 › 요청 파일로 불러오기」'; }
   if (!FS_OK) toast('이 브라우저는 폴더 상시 연결을 지원하지 않습니다 — Chrome·Edge 권장 (「1회 불러오기」 사용 가능)',6000,true);
   try { await DB.open(); } catch(e){ toast('브라우저 저장소를 열 수 없습니다(시크릿 모드 확인)',5000,true); }
   if (navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
