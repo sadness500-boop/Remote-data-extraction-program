@@ -113,6 +113,25 @@ html[data-theme="dark"] .tabs button[aria-selected="true"]{color:#9DB0FF}
 .card>h2 .r{margin-left:auto;font-size:12px;font-weight:500;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .body{padding:14px 18px 16px}
 .hint{color:var(--mute);font-size:12.5px;margin:4px 0}
+.mantabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.mantab{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:7px 14px;font-weight:700;font-size:13px;cursor:pointer}
+.mantab.on{background:var(--nv);border-color:var(--nv);color:#fff}
+.mantabs .sp{margin-left:auto}
+.manbody h3{font-size:15px;font-weight:800;color:var(--nv);margin:20px 0 8px;padding-bottom:5px;border-bottom:2px solid var(--line)}
+html[data-theme="dark"] .manbody h3{color:#9DB0FF}
+.manbody h3:first-child{margin-top:4px}
+.manbody p{margin:7px 0;line-height:1.72;font-size:13.5px}
+.manbody ul,.manbody ol{margin:7px 0 7px 4px;padding-left:20px}
+.manbody li{margin:4px 0;line-height:1.7;font-size:13.5px}
+.manbody .note{background:var(--soft,rgba(120,140,200,.1));border-left:3px solid var(--nv);border-radius:8px;padding:9px 12px;margin:10px 0;font-size:13px;line-height:1.65}
+.manstep{display:flex;gap:11px;margin:9px 0;align-items:flex-start}
+.manstep .num{flex:0 0 auto;width:23px;height:23px;border-radius:50%;background:var(--nv);color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.manstep .tx b{display:block;font-size:13.5px;margin-bottom:2px}
+.manstep .tx span{color:var(--mute);font-size:12.8px;line-height:1.6}
+.mantbl{width:100%;border-collapse:collapse;margin:10px 0;font-size:12.8px}
+.mantbl th,.mantbl td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top;line-height:1.55}
+.mantbl th{background:var(--nv);color:#fff;font-weight:700}
+.mantbl tr:nth-child(even) td,.mantbl tbody tr:nth-child(even){background:rgba(120,140,200,.06)}
 .btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:8px 12px;font-weight:600;font-size:13px;transition:background .15s,border-color .15s;text-decoration:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .btn:hover{border-color:#C8CFE2;background:var(--soft)}
 .btn.pri{background:linear-gradient(100deg,#1B7A34,#0B1F8A);border-color:transparent;color:#fff}
@@ -1012,6 +1031,7 @@ function renderPkg(){
           <button class="btn sm" id="pkOpenAll" style="margin-left:auto">모두 펼치기</button>
           <button class="btn sm warn" id="pkReset">선택 초기화</button>
         </div>
+        <p class="hint" style="margin-top:8px">📦 패키지는 각 항목 폴더에 <b>추천 1개와 유사 후보를 함께</b> 담고(상대가 골라 제출), 「_후보목록」 파일로 설명합니다. 빈 서식으로 보이는 파일은 <b>[양식]</b>으로 표시됩니다.</p>
       </div></div>
     ${st.found?`<div class="kpis">${totalEst!=null?`<div class="kpi main"><small>예상 점수(증빙 개수 기준·참고)</small><b>${totalEst} / ${t.items.length*5}</b><span>환산 ${(totalEst/(t.items.length*5)*100).toFixed(1)}점</span></div>`:`<div class="kpi main"><small>충족률</small><b>${Math.round((sm.cnt.ok+sm.cnt.na)/t.items.length*100)}%</b><span>${t.items.length}개 항목 중 ${sm.cnt.ok+sm.cnt.na}개</span></div>`}
       ${k('ok','충족','var(--gr)','기준연도 자료 있음')}${k('chk','확인 필요','var(--nv2)','연도 근거 약함')}${k('old','연도 부족·일부','var(--or)',`${T}년 자료 없음·일부 누락`)}${k('miss','자료 없음','var(--rd)','찾지 못함')}</div>`:''}
@@ -1138,25 +1158,61 @@ async function makeCoverDocx(t){
   return z.generateAsync({type:'uint8array'});
 }
 /* 제출 패키지 ZIP */
+/* 빈 서식·양식 파일로 보이는지 (내용이 아닌 서식) */
+function isFormFile(it){ return /양식|서식|샘플|견본|견양|템플릿|template|빈[ _-]?서식|작성\s*예시|작성\s*요령|기재\s*예시|작성방법|별지\s*제?\s*\d+\s*호|서식\s*\d/i.test(it.n); }
+/* 한 항목·세부에 넣을 자료 = 추천(선택) + 유사 후보 모두 (상대가 골라 제출) */
+function packCands(t,item,si){
+  const st=pkgState(t), key=item.no+'.'+si, T=st.year, need=ruleNeed(item.rule,T);
+  const cand=(S.cands[t.id]&&S.cands[t.id][key])||[]; const selSet=new Set(st.sel[key]||[]);
+  const map=new Map();
+  for (const c of cand) map.set(c.k,{k:c.k,s:c.s,hits:c.hits});
+  for (const k of selSet) if (!map.has(k)) map.set(k,{k,s:999,hits:['직접 선택']});
+  let arr=[...map.values()].map(c=>({...c,it:S.byKey.get(c.k)})).filter(c=>c.it);
+  if (!arr.length) return [];
+  const best=Math.max(...arr.map(c=>c.s));
+  arr=arr.filter(c=>selSet.has(c.k) || c.s>=Math.max(9,best*0.45));   // 관련 낮은 파일은 제외(전혀 상관없는 자료 방지)
+  arr.sort((a,b)=>{ const ra=selSet.has(a.k)?1:0, rb=selSet.has(b.k)?1:0; if (ra!==rb) return rb-ra; const fa=isFormFile(a.it)?1:0, fb=isFormFile(b.it)?1:0; if (fa!==fb) return fa-fb; const ya=docYear(a.it).y, yb=docYear(b.it).y; return (b.s-a.s)||((yb>=need)-(ya>=need))||(yb-ya); });
+  arr=arr.slice(0,10);
+  const recSet=selSet.size?selSet:new Set(arr.length?[arr[0].k]:[]);
+  return arr.map(c=>({it:c.it, rec:recSet.has(c.k), form:isFormFile(c.it), score:Math.round(c.s), hits:c.hits||[], year:docYear(c.it)}));
+}
+function candListText(item,si,list,T){
+  const sub=item.subs[si];
+  let s=`[${item.no}] ${item.t}${item.subs.length>1?` › (${si+1}) ${sub.t}`:''}\n기준연도 ${T}년 · 담은 자료 ${list.length}개\n\n`;
+  s+=`※ 이 폴더에는 비슷한 자료를 모두 담았습니다. 아래에서 맞는 것을 골라 제출하세요.\n   「★추천」= 자동으로 고른 1순위, 「후보」= 유사 자료, 「[양식]」= 실제 내용이 아닌 빈 서식일 수 있음.\n\n`;
+  list.forEach((c,i)=>{ s+=`${i+1}. ${c.rec?'★추천  ':'      '}${c.form?'[양식] ':''}${c.it.n}\n     연도 ${c.year.y||'미상'}(${c.year.src}) · 일치도 ${c.score} · 근거 ${c.hits.slice(0,5).join(', ')||'-'}\n     위치 ${srcById(c.it.s)?.name||''} › ${c.it.p}\n\n`; });
+  return s+SIGN+'\n';
+}
 async function buildPackage(t){
   if (!window.JSZip||!window.XLSX) return toast('압축·엑셀 모듈을 불러오지 못했습니다(인터넷 연결 확인)',3500,true);
   const st=pkgState(t); if (!st.found && !Object.keys(st.sel).length) return toast('먼저 「🔍 자료 자동 찾기」를 실행하세요',3000,true);
   if (!(await needMgr())) return;
   const sm=summary(t);
   if (sm.bad.length){ const go=await dialog('⚠ 부족한 자료가 있습니다', `<p>기준연도 <b>${st.year}년</b> 기준으로 <b>${sm.bad.length}건</b>이 부족하거나 확인이 필요합니다.</p><ul class="hint" style="max-height:220px;overflow:auto">${sm.bad.map(b=>`<li>${esc(b.text)}</li>`).join('')}</ul><p class="hint">그대로 만들면 부족 항목 폴더에 「_자료없음·연도부족 안내.txt」가 들어가고 점검표의 「보완 필요」 시트에 정리됩니다.</p>`, [['돌아가서 보완',false],['그대로 만들기',true,'pri']]); if (!go) return; }
-  const all=[...new Set(Object.values(st.sel).flat())].map(k=>S.byKey.get(k)).filter(Boolean);
-  for (const id of new Set(all.map(i=>i.s))){ const s=srcById(id); try { await ensurePerm(s); } catch(e){ return toast(`「${s.name}」: ${e.message}`,4500,true); } }
   const root=safeName(`${t.client}_${t.short||t.doc}_${(getMgr().company||COMPANY)}_${fmtDate(Date.now(),true).replace(/-/g,'')}`);
-  const zip=new JSZip(), R=zip.folder(root); const job=progOpen('제출 패키지 만드는 중'); let done=0, fail=[]; const total=all.length||1;
+  const plan=[]; let total=0; const permIds=new Set();
+  for (const item of t.items) for (let si=0;si<item.subs.length;si++){ const key=item.no+'.'+si;
+    if (st.na[key]!=null){ plan.push({item,si,key,na:st.na[key]}); continue; }
+    const list=packCands(t,item,si); list.forEach(c=>permIds.add(c.it.s)); total+=list.length; plan.push({item,si,key,list}); }
+  for (const id of permIds){ const s=srcById(id); try { await ensurePerm(s); } catch(e){ return toast(`「${s.name}」: ${e.message}`,4500,true); } }
+  const zip=new JSZip(), R=zip.folder(root); const job=progOpen('제출 패키지 만드는 중'); let done=0, fail=[]; total=total||1;
   for (const item of t.items){ if (job.stop) break;
     const fname=`${pad2(item.no)}_${safeName(item.t.replace(/^\[[^\]]+\]\s*/,'')).slice(0,40)}`; const target=t.pack==='zipPerItem'?new JSZip():R.folder(fname); const base=t.pack==='zipPerItem'?target.folder(fname):target;
-    const notes=[]; const used=new Set();
-    for (let si=0;si<item.subs.length;si++){ const key=item.no+'.'+si; const s=subStatus(t,item,si); const dir=item.subs.length>1?base.folder(safeName(`(${si+1}) ${item.subs[si].t}`).slice(0,50)):base;
-      if (s.c!=='ok') notes.push(`${item.subs.length>1?`(${si+1}) ${item.subs[si].t}`:item.t}: ${s.msg||s.c}`);
-      for (const k of (st.sel[key]||[])){ const it=S.byKey.get(k); if (!it) continue; prog(done,total,`[${item.no}] ${it.n}`);
-        try { let n=safeName(it.n), i=1; const b=n.replace(/(\.[^.]+)?$/,''), x=n.slice(b.length); while (used.has((item.subs.length>1?si:'')+n)) n=`${b} (${i++})${x}`; used.add((item.subs.length>1?si:'')+n);
-          dir.file(n, await getFileFor(it), {date:new Date(it.m||Date.now())}); } catch(e){ fail.push(`${it.p} — ${e.message}`); notes.push(`파일을 열 수 없음: ${it.n}`); } done++; await tick(); } }
-    if (notes.length) base.file('_자료없음·연도부족 안내.txt', '\uFEFF'+`[${item.no}] ${item.t}\n기준연도 ${st.year}년\n\n`+notes.map(n=>'· '+n).join('\n')+`\n\n${SIGN}\n`);
+    const notes=[];
+    for (let si=0;si<item.subs.length;si++){ const key=item.no+'.'+si; const pl=plan.find(x=>x.key===key); const sub=item.subs[si];
+      const lab=item.subs.length>1?`(${si+1}) ${sub.t}`:item.t;
+      const dir=item.subs.length>1?base.folder(safeName(`(${si+1}) ${sub.t}`).slice(0,50)):base;
+      if (pl.na!=null){ notes.push(`${lab}: 해당없음${pl.na?` — ${pl.na}`:''}`); continue; }
+      const list=pl.list;
+      if (!list.length){ notes.push(`${lab}: 자료 없음 — 찾지 못했습니다`); continue; }
+      const s2=subStatus(t,item,si); if (s2.c==='old'||s2.c==='chk'||s2.c==='miss') notes.push(`${lab}: ${s2.msg}`);
+      dir.file('_후보목록(골라서 제출).txt', '﻿'+candListText(item,si,list,st.year));
+      const used=new Set(); let rank=1;
+      for (const cd of list){ if (job.stop) break; const it=cd.it; prog(done,total,`[${item.no}] ${it.n}`);
+        try { const tag=cd.rec?'추천':('후보'+rank); const fm=cd.form?'[양식] ':''; let nm=safeName(`${tag} ${fm}${it.n}`), i=1; const b=nm.replace(/(\.[^.]+)?$/,''), x=nm.slice(b.length); while (used.has(nm)) nm=`${b} (${i++})${x}`; used.add(nm);
+          dir.file(nm, await getFileFor(it), {date:new Date(it.m||Date.now())}); } catch(e){ fail.push(`${it.p} — ${e.message}`); notes.push(`파일을 열 수 없음: ${it.n}`); }
+        if (!cd.rec) rank++; done++; await tick(); } }
+    if (notes.length) base.file('_자료없음·연도부족 안내.txt', '﻿'+`[${item.no}] ${item.t}\n기준연도 ${st.year}년\n\n`+notes.map(n=>'· '+n).join('\n')+`\n\n${SIGN}\n`);
     if (t.pack==='zipPerItem') R.file(fname+'.zip', await target.generateAsync({type:'uint8array',compression:'STORE'}));
   }
   if (job.stop){ progClose(); return toast('중지했습니다'); }
@@ -1166,7 +1222,7 @@ async function buildPackage(t){
   if (sm.bad.length) R.file('00_부족자료_안내.txt','\uFEFF'+lackText(t));
   const blob=await zip.generateAsync({type:'blob',compression:'STORE'}, m=>prog(m.percent,100,'압축 파일 만드는 중…'));
   progClose(); download(blob, root+'.zip');
-  toast(`📦 제출 패키지 완성 — 파일 ${done-fail.length}개${fail.length?` · 열 수 없음 ${fail.length}개`:''}${sm.bad.length?` · 부족 ${sm.bad.length}건 안내 포함`:''}`,5000,!!(fail.length||sm.bad.length));
+  toast(`📦 제출 패키지 완성 — 추천+유사 후보 ${done-fail.length}개 담음${fail.length?` · 열 수 없음 ${fail.length}개`:''}${sm.bad.length?` · 부족 ${sm.bad.length}건 안내 포함`:''} · 각 폴더 「_후보목록」에서 골라 제출`,6000,!!(fail.length||sm.bad.length));
 }
 /* 새 요청 양식 (붙여넣기) */
 async function addTemplate(pre){ pre = (pre && pre.text!=null) ? pre : null;
@@ -1345,7 +1401,7 @@ $('#catInput').onchange=async e=>{ const f=e.target.files[0]; e.target.value='';
     await loadContent(); refreshAll(); toast(`카탈로그: 자료원 ${d.sources.length}개 · 파일 ${n.toLocaleString()}개`,4000); } catch(err){ toast('가져오기 실패: '+err.message,4500,true); } };
 
 /* ---------------- 공통 화면 ---------------- */
-function switchTab(t){ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t)); document.querySelectorAll('.pane').forEach(s=>s.classList.toggle('on',s.id==='p-'+t)); if (t==='stats') renderStats(); if (t==='pkg') renderPkg(); if (t==='all') renderAllTab(); }
+function switchTab(t){ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t)); document.querySelectorAll('.pane').forEach(s=>s.classList.toggle('on',s.id==='p-'+t)); if (t==='stats') renderStats(); if (t==='pkg') renderPkg(); if (t==='all') renderAllTab(); if (t==='guide' && window.renderManual && !$('#guideBody').dataset.which) renderManual('user'); }
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ switchTab(b.dataset.go); document.querySelector('.tabs').scrollIntoView({behavior:'smooth'}); });
 function updateHero(){
@@ -1363,40 +1419,9 @@ window.addEventListener('drop',async e=>{ e.preventDefault(); if (e.target.close
   if (!items.length||!items[0].getAsFileSystemHandle) return toast('끌어놓기는 Chrome·Edge에서 지원합니다',3000,true); const hs=await Promise.all(items.map(i=>i.getAsFileSystemHandle()));
   for (const h of hs){ if (h&&h.kind==='directory') await addFromHandle(h,'pc'); else if (h) toast('파일이 아닌 폴더를 끌어다 놓으세요',3000,true); } });
 
-$('#guideBody').innerHTML=`
-<h3>1. 실행 · 설치</h3><ul>
-<li><b>Chrome 또는 Edge</b>로 엽니다. 웹 주소로 열었다면 주소창 오른쪽 「앱 설치(⊕)」를 누르면 <b>S-Tec 원격 데이터 추출 아이콘</b>으로 바탕화면·시작 메뉴에 설치됩니다.</li>
-<li>파일 하나짜리 배포본(<code>…_v${VERSION}.html</code>)은 더블클릭만으로 실행됩니다.</li>
-<li>모든 자료는 이 PC 브라우저 안에서만 처리되며 서버로 전송되지 않습니다. (본문 읽기용 라이브러리만 인터넷에서 불러옵니다.)</li></ul>
-<h3>2. 자료원 연결</h3><ul>
-<li><b>이 PC 폴더(상시)</b> 예) <code>D:\\에스텍업무</code>. 다음 실행부터는 「재연결」 한 번이면 됩니다. 화면에 폴더를 끌어다 놓아도 됩니다.</li>
-<li><b>외장하드·USB</b> — 분리해도 목록과 읽은 본문이 남아 검색·판정됩니다. 파일을 묶을 때만 다시 꽂고 「재연결」하세요.</li>
-<li>Windows 폴더·<code>C:\\Users\\이름</code> 최상위는 브라우저 보안상 선택이 막힙니다. 업무 폴더 단위로 연결하세요.</li></ul>
-<h3>3. 고객사 제출자료 만들기 (핵심 기능)</h3><ol>
-<li>왼쪽에서 요청 양식을 고릅니다 — <b>유니드</b> 2027 적격수급업체 평가(14항목) · <b>롯데이네오스화학</b> 입찰·계약갱신 근거자료 / 협력업체 적격 평가서(순번별 압축).</li>
-<li><b>기준연도</b>를 확인합니다(예: 2026). 항목마다 「2026년 자료 필요」 · 「최근 3년」 · 「최신본」 · 「연도 무관」 기준이 붙어 있습니다.</li>
-<li><b>🔍 자료 자동 찾기</b> — 파일명·폴더명의 단어로 항목별 자료를 찾아 1번부터 순서대로 놓고, 가장 알맞은 파일을 자동 지정합니다.</li>
-<li><b>🧠 본문까지 정밀 분석</b> — HWP·Word·Excel·PDF 본문을 읽어 파일명에 없는 단어와 <b>문서 안의 연도</b>까지 확인합니다.</li>
-<li><b>⚠ 자료 부족 알림</b> — 요청 연도 자료가 없고 2024·2025년 자료만 있으면 「2026년 자료 없음 — 2025년 자료까지만 있음」으로 표시합니다. 자료를 찾지 못한 항목은 「자료 없음」, 연도 근거가 수정일뿐이면 「확인 필요」입니다.</li>
-<li>틀린 파일은 ✕로 빼고, 「다른 후보」나 「＋ 직접 찾아 추가」로 바꾸거나, 당사에 없는 항목은 「해당없음」(사유)으로 표시합니다.</li>
-<li><b>📦 제출 패키지 만들기</b> — <code>01_항목명</code> 순번 폴더(롯데 적격평가는 순번별 .zip) + <code>00_표지·목차.docx</code>(담당자 성함·연락처·이메일) + <code>00_제출자료_점검표.xlsx</code>(보완 필요 시트) + 부족자료 안내가 ZIP 하나로 저장됩니다.</li></ol>
-<p class="hint">연도 판단 순서: 파일명(2026, 26년, 260301) → 폴더명(2026년 폴더) → 본문에서 가장 많이 나온 연도 → 파일 수정일(참고·확인 필요).</p>
-<h3>4. 새 고객사 요청</h3><ul><li><b>📄 요청 파일로 불러오기</b> — 요청 공문(Word·PDF·PPT·한글·엑셀) 또는 공문 사진·스캔 PDF(글자 인식)를 넣으면 내용을 읽어 순번·항목·기한·제출처를 채웁니다. 원본 파일은 양식에 함께 보관되어 「📄 요청 원문 보기」로 언제든 다시 엽니다.</li><li>「＋ 새 요청 양식 추가」에 요청 메일을 붙여넣고 「읽기」 → 순번·항목·제출기한·제출처 이메일이 채워집니다. 항목 단어로 자동 검색어가 만들어집니다.</li></ul>
-<h3>5. 전체 분석 · 통합 검색</h3><ul><li><b>▶ 전체 분석</b> — 고객사 요청과 관계없이 연결된 <b>모든 문서의 본문</b>을 읽어 둡니다(중단 후 이어서 가능 · 사진·스캔 PDF는 글자 인식 선택).</li><li><b>통합 검색</b> — 문장으로 적어도 됩니다. 예) <code>2025년 한국제지 화재 경위서</code> → 파일명·폴더·본문 전체에서 찾고, 비슷한 말(사고↔재해·경위서)과 연도까지 반영해 순위대로 보여 줍니다. 결과는 엑셀로 저장하거나 선택해 ZIP·복사로 꺼냅니다.</li><li><b>주제별 자동 분류</b> — 안전보건·근태·인사·계약·교육·공문·재무·보고서·사고 주제로 전체 자료를 나눠 보여 줍니다.</li></ul>
-<h3>6. 파일 검색 · 추출 · 카탈로그</h3><ul>
-<li>검색: 띄어쓰기 AND · 초성(<code>ㅇㅎㅅㅍㄱ</code>) · 제외(<code>-백업</code>) · 자료 연도 필터.</li>
-<li>추출: ZIP · 폴더/외장하드로 복사(같은 이름은 「(1)」) · 목록 엑셀/CSV · 본문 TXT · 연동용 JSON.</li>
-<li>카탈로그: 메인 PC 목록(+본문)을 내보내 USB·클라우드에 두면, 메인 PC가 꺼져 있어도 외부에서 「어디에 무엇이 있는지」와 연도 판정을 볼 수 있습니다(원본 파일은 미포함 · 사외 유출 주의).</li></ul>
-<h3>7. 원격으로 타인 PC 연결 (동의 기반)</h3><ul>
-<li>「자료원 연결」 탭 아래 <b>🌐 원격으로 타인 PC 연결</b>에서 씁니다. <b>상대방이 자기 PC에서 이 프로그램을 열고 직접 허용</b>해야만 연결됩니다 — 몰래 접속하는 기능이 아닙니다(동의 없는 접속은 정보통신망법 제48조 위반).</li>
-<li><b>📡 내 PC를 원격 제공</b> — 공유할 폴더(이미 연결한 자료원)를 고르고 허용하면 <b>연결 코드</b>가 만들어집니다. 상대에게 코드를 알려 주고 창을 열어 둡니다. 상대가 연결을 요청하면 「허용」을 눌러야 열립니다.</li>
-<li><b>🌐 타인 PC에 원격 연결</b> — 상대가 알려 준 코드를 넣고 연결하면, 상대 PC의 공유 폴더가 「원격 · ○○ PC」 자료원으로 나타납니다. 파일 검색·본문 검색·전체 분석·고객사 제출자료 정리·ZIP 추출을 그대로 쓸 수 있고, 파일은 필요할 때 상대 PC에서 받아 옵니다.</li>
-<li>파일은 <b>두 PC 사이에서 직접(P2P) 오가며 서버에 저장되지 않습니다.</b> 처음 연결(코드 교환)만 로그인 서버를 신호 통로로 씁니다.</li>
-<li>서로 <b>다른 회사망·방화벽</b> 환경에서는 직접 연결이 안 될 수 있습니다. 그때는 상대가 「카탈로그 내보내기(목록+본문)」를 만들어 보내 주면 「카탈로그 가져오기」로 검색할 수 있습니다(파일 원본 제외).</li>
-<li>연결은 양쪽 모두 「연결 종료」로 끊을 수 있고, 제공자가 창을 닫으면 끊어집니다.</li></ul>
-<h3>8. 로그인 · 보안 수칙</h3><ul><li>통합관리 시스템과 같은 아이디로 로그인하며, 관리 콘솔 「🔐 프로그램별 권한」에서 허용된 사람만 씁니다. 파일과 본문은 서버로 올라가지 않습니다.</li></ul><ul><li>PC방·공용 PC 사용 후 자료원 「삭제」 → 브라우저 종료. 타인 PC·매체 자료는 소유자 동의 범위에서만 사용합니다.</li></ul>
-<p style="margin-top:22px" class="hint">S-Tec Remote Data Extraction Program v${VERSION} · 에스텍베스트 동부지사 · Designed &amp; Developed by <span class="sig">Rat Rae Choi</span></p>`;
+/* 매뉴얼은 manual.js 모듈에서 렌더 — 탭 전환 시 renderManual('user') 호출 */
 
+%%MANUAL%%
 %%ANALYSIS%%
 %%REMOTE%%
 window.openManual = () => switchTab('guide');
