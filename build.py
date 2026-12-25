@@ -4,7 +4,7 @@
 # Designed & Developed by Rat Rae Choi
 import base64, io, json, os, sys, datetime
 from PIL import Image
-VER = '2.3.0'
+VER = '2.3.1'
 D = os.path.dirname(os.path.abspath(__file__))
 def rd(p): return open(p, encoding='utf-8').read()
 def scr(s): return s.replace('</script', '<\\/script')
