@@ -1312,11 +1312,11 @@ async function openPreview(it){
   } catch(e){ if (S.preview===it) body.innerHTML=`<div class="empty" style="color:var(--danger)">${esc(e.message||e)}</div>`; }
 }
 $('#dvClose').onclick=()=>$('#drawer').classList.remove('on');
-$('#dvOpen').onclick=async()=>{ try { const f=await getFileFor(S.preview); if (IS_APP) return download(f,S.preview.n); window.open(URL.createObjectURL(f),'_blank'); } catch(e){ toast(e.message,3500,true); } };
-$('#dvDown').onclick=async()=>{ try { download(await getFileFor(S.preview),S.preview.n); } catch(e){ toast(e.message,3500,true); } };
-$('#dvCopyPath').onclick=()=>{ const s=srcById(S.preview.s); navigator.clipboard.writeText(`[${s?s.name:''}] ${S.preview.p.replace(/\//g,'\\')}`).then(()=>toast('경로를 복사했습니다')); };
-$('#dvCopyText').onclick=()=>{ if (!S.previewText) return toast('복사할 본문이 없습니다'); navigator.clipboard.writeText(S.previewText).then(()=>toast('본문을 복사했습니다')); };
-$('#dvSel').onclick=()=>{ const k=keyOf(S.preview); S.selected.has(k)?S.selected.delete(k):S.selected.add(k); $('#dvSel').textContent=S.selected.has(k)?'선택에서 빼기':'선택에 추가'; renderTable(); };
+$('#dvOpen').onclick=async()=>{ if(!S.preview) return; try { const f=await getFileFor(S.preview); if (IS_APP) return download(f,S.preview.n); window.open(URL.createObjectURL(f),'_blank'); } catch(e){ toast(e.message,3500,true); } };
+$('#dvDown').onclick=async()=>{ if(!S.preview) return; try { download(await getFileFor(S.preview),S.preview.n); } catch(e){ toast(e.message,3500,true); } };
+$('#dvCopyPath').onclick=()=>{ if(!S.preview) return; const s=srcById(S.preview.s); navigator.clipboard.writeText(`[${s?s.name:''}] ${S.preview.p.replace(/\//g,'\\')}`).then(()=>toast('경로를 복사했습니다')); };
+$('#dvCopyText').onclick=()=>{ if(!S.preview) return; if (!S.previewText) return toast('복사할 본문이 없습니다'); navigator.clipboard.writeText(S.previewText).then(()=>toast('본문을 복사했습니다')); };
+$('#dvSel').onclick=()=>{ if(!S.preview) return; const k=keyOf(S.preview); S.selected.has(k)?S.selected.delete(k):S.selected.add(k); $('#dvSel').textContent=S.selected.has(k)?'선택에서 빼기':'선택에 추가'; renderTable(); };
 document.addEventListener('keydown',e=>{ if (e.key==='Escape'){ $('#drawer').classList.remove('on'); } });
 
 /* 추출 */

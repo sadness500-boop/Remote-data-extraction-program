@@ -70,3 +70,6 @@ package.json · capacitor.config.json · android-keystore/   안드로이드 앱
 빌드: `python3 build.py` (Pillow 필요) · 개발 시험용 로그인 없는 사본: `python3 build.py --noauth` → `build-test.html`(배포 금지, .gitignore)
 
 Designed & Developed by Rat Rae Choi
+
+#### v2.3.1 (2026-12-25)
+- 안정화 — 15개 프로그램 공통 오류 방어(예기치 않은 오류에도 화면이 멈추지 않고 기록 · 저장공간 가득 참 알림), 공통 상단 버튼 최신화, 통합 로그인 · 인원명부 · 기준정보 연결 보강 · 미리보기 창 버튼(경로 복사 · 선택에 추가 등) 오류 방어
