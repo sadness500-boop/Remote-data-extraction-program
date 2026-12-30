@@ -71,6 +71,9 @@ package.json · capacitor.config.json · android-keystore/   안드로이드 앱
 
 Designed & Developed by Rat Rae Choi
 
+#### v2.4.1 — 👥 인원명부 연동
+- 안정화 — 엑셀 · ZIP 모듈을 프로그램 안에 넣어 인터넷이 느리거나 막힌 곳에서도 점검표 엑셀 · 제출 패키지가 만들어짐(안 되면 인터넷에서 받기)
+
 #### v2.4.0 — 👥 인원명부 연동
 - 여러 기기(PC·휴대폰·태블릿) 실시간 연동 — 통합 로그인 공유, 화면 복귀·1분마다 다른 기기 기록 불러오기, 저장 실패 시 자동 재시도
 
